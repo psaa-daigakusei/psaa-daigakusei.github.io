@@ -154,7 +154,12 @@ async function itemsFromBlocks(blocks) {
       const pg = await notion(`pages/${v.page_id}`).catch(() => null);
       if (pg) items.push({ name: plain(Object.values(pg.properties).find((x) => x.type === "title")?.title), href: pg.public_url || pg.url });
     } else if (b.type === "child_database") {
-      const rows = await notion(`databases/${b.id}/query`, { page_size: 100 }).catch((e) => (console.warn("Database not shared with the connection:", v.title), { results: [] }));
+      const rows = await notion(`databases/${b.id}/query`, { page_size: 100 }).catch((e) => (console.warn("Database not shared with the connection:", v.title), { results: [], error: String(e) }));
+      DEBUG.push({ db: v.title, id: b.id, count: rows.results.length, has_more: rows.has_more, error: rows.error, titles: rows.results.map((r) => plain(Object.values(r.properties).find((x) => x.type === "title")?.title)) });
+      try {
+        const db = await notion(`databases/${b.id}`);
+        DEBUG.push({ dbInfo: { title: plain(db.title), parent: db.parent, is_inline: db.is_inline } });
+      } catch (e) { DEBUG.push({ dbInfoError: String(e) }); }
       for (const r of rows.results.reverse()) {
         const title = plain(Object.values(r.properties).find((x) => x.type === "title")?.title);
         if (title) items.push({ name: title, href: r.public_url || r.url });
@@ -168,6 +173,7 @@ async function itemsFromBlocks(blocks) {
   }
   return items;
 }
+const DEBUG = [];
 async function loadMenu() {
   const menu = Object.fromEntries(config.categories.map((c) => [c, []]));
   if (!TOKEN || !config.menuPageId) return menu;
@@ -333,6 +339,7 @@ ${body}
   }
 
   await write(".nojekyll", "");
+  await write("debug.json", JSON.stringify(DEBUG, null, 1));
   console.log(`Built ${projects.length} projects and ${pages.length} pages into ./${OUT}`);
 }
 
