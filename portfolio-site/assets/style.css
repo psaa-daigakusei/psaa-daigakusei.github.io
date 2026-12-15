@@ -1,0 +1,72 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:"Helvetica Neue",Helvetica,Arial,"Noto Sans Thai","Hiragino Sans",sans-serif;font-size:13px;line-height:1.7;color:#222;background:#fff;letter-spacing:.02em}
+a{color:inherit;text-decoration:none}
+a:hover{opacity:.55}
+img{display:block;max-width:100%;height:auto}
+
+/* header */
+.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 18px;pointer-events:none}
+.top>*{pointer-events:auto}
+.logo{font-size:12px;letter-spacing:.08em;background:rgba(255,255,255,.85);padding:2px 6px}
+.menu-btn{width:22px;height:16px;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.menu-btn span{display:block;height:1.5px;background:#222;transition:.3s}
+.home .menu-btn span{background:#fff;box-shadow:0 0 3px rgba(0,0,0,.4)}
+.menu{position:fixed;top:0;right:0;height:100vh;width:240px;background:#fff;padding:60px 28px;display:flex;flex-direction:column;gap:14px;font-size:12px;letter-spacing:.1em;transform:translateX(100%);transition:transform .35s ease;z-index:-1;box-shadow:-1px 0 0 #eee}
+.menu a.on{text-decoration:underline;text-underline-offset:4px}
+.menu-open .menu{transform:none}
+.menu-open .menu-btn span{background:#222;box-shadow:none}
+.menu-open .menu-btn span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-open .menu-btn span:nth-child(2){opacity:0}
+.menu-open .menu-btn span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+/* home slideshow */
+.slideshow{position:fixed;inset:0;background:#eee;overflow:hidden}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+.slide.on{opacity:1;pointer-events:auto}
+.slide img{width:100%;height:100%;object-fit:cover}
+.slide .cap{position:absolute;left:18px;bottom:16px;color:#fff;font-size:12px;text-shadow:0 0 4px rgba(0,0,0,.5)}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(255,255,255,.6);width:22px;height:34px;font-size:20px;cursor:pointer;color:#333}
+.prev{left:8px}.next{right:8px}
+.dots{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.dots button{border:0;background:none;color:#fff;font-size:11px;cursor:pointer;opacity:.6;text-shadow:0 0 3px rgba(0,0,0,.5)}
+.dots button.on{opacity:1;text-decoration:underline}
+.home .foot{display:none}
+
+/* inner pages */
+.wrap{padding:80px 18px 40px;max-width:1400px;margin:0 auto}
+.filters{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:28px;font-size:12px}
+.filters button{border:0;background:none;font:inherit;color:#999;cursor:pointer;letter-spacing:.05em}
+.filters button.on{color:#222;text-decoration:underline;text-underline-offset:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:36px 18px}
+.card img,.card .noimg{width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee}
+.card .t{display:block;margin-top:8px}
+.card .m{display:block;color:#999;font-size:11px}
+.card.hide{display:none}
+
+.project{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:40px;align-items:start}
+.gallery{display:flex;flex-direction:column;gap:18px}
+.gallery img{width:100%}
+.text{max-width:620px}
+.project .text{position:sticky;top:80px}
+.text h1{font-size:15px;font-weight:normal;letter-spacing:.06em;margin-bottom:4px}
+.text h2{font-size:13px;font-weight:bold;margin:28px 0 8px}
+.text h3{font-size:13px;font-weight:normal;text-decoration:underline;margin:20px 0 6px}
+.text p,.text ul,.text ol,.text blockquote,.text figure{margin-bottom:14px}
+.text ul,.text ol{padding-left:1.2em}
+.text blockquote{border-left:1px solid #ccc;padding-left:12px;color:#555}
+.text figcaption{font-size:11px;color:#999;margin-top:4px}
+.text hr{border:0;border-top:1px solid #eee;margin:24px 0}
+.text a{text-decoration:underline;text-underline-offset:3px}
+.meta{color:#999;font-size:11px;margin-bottom:18px}
+.summary{color:#444}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:36px;font-size:11px;color:#777;border-top:1px solid #eee;padding-top:12px}
+.foot{padding:30px 18px;font-size:10px;color:#aaa}
+
+@media (max-width:760px){
+  .project{grid-template-columns:1fr;gap:24px}
+  .project .text{position:static}
+  .grid{grid-template-columns:repeat(2,1fr);gap:24px 12px}
+  .menu{width:100%}
+}
