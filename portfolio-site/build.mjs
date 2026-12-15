@@ -133,6 +133,54 @@ async function renderBlocks(blocks, root) {
   return html;
 }
 
+// ---------- top menu from the PSAA page ----------
+// Reads the toggle headings (Abstract, Practice, ...) on config.menuPageId and lists what is inside each:
+// sub-pages and database rows link to their Notion page; list items link to the first link in them.
+const notionLink = async (id) => {
+  try { const pg = await notion(`pages/${id}`); return pg.public_url || pg.url; }
+  catch { return `https://www.notion.so/${id.replace(/-/g, "")}`; }
+};
+function labelOf(rt = []) {
+  const bold = rt.filter((t) => t.annotations?.bold).map((t) => t.plain_text).join("").trim();
+  const text = (bold || plain(rt)).replace(/^[\s.,:;–-]+|[\s.,:;–-]+$/g, "");
+  return text;
+}
+async function itemsFromBlocks(blocks) {
+  const items = [];
+  for (const b of blocks) {
+    const v = b[b.type] || {};
+    if (b.type === "child_page") items.push({ name: v.title, href: await notionLink(b.id) });
+    else if (b.type === "link_to_page" && v.page_id) {
+      const pg = await notion(`pages/${v.page_id}`).catch(() => null);
+      if (pg) items.push({ name: plain(Object.values(pg.properties).find((x) => x.type === "title")?.title), href: pg.public_url || pg.url });
+    } else if (b.type === "child_database") {
+      const rows = await notion(`databases/${b.id}/query`, { page_size: 100 }).catch((e) => (console.warn("Database not shared with the connection:", v.title), { results: [] }));
+      for (const r of rows.results.reverse()) {
+        const title = plain(Object.values(r.properties).find((x) => x.type === "title")?.title);
+        if (title) items.push({ name: title, href: r.public_url || r.url });
+      }
+    } else if (v.rich_text && v.rich_text.length && !b.type.startsWith("heading")) {
+      const name = labelOf(v.rich_text);
+      const href = v.rich_text.find((t) => t.href)?.href || null;
+      if (name) items.push({ name, href });
+    }
+    if (b.children && b.type !== "toggle" && (b.type === "column_list" || b.type === "column" || b.type === "synced_block")) items.push(...(await itemsFromBlocks(b.children)));
+  }
+  return items;
+}
+async function loadMenu() {
+  const menu = Object.fromEntries(config.categories.map((c) => [c, []]));
+  if (!TOKEN || !config.menuPageId) return menu;
+  const blocks = await blocksOf(config.menuPageId);
+  for (const b of blocks) {
+    if (!b.type.startsWith("heading") && b.type !== "toggle") continue;
+    const title = plain(b[b.type].rich_text).trim().toLowerCase();
+    const cat = config.categories.find((c) => c.toLowerCase() === title);
+    if (cat && b.children) menu[cat] = await itemsFromBlocks(b.children);
+  }
+  return menu;
+}
+
 // ---------- load content ----------
 async function loadFromNotion() {
   const projects = [];
@@ -140,8 +188,6 @@ async function loadFromNotion() {
     const name = prop(p, "Name") || "Untitled";
     projects.push({
       id: p.id, name,
-      category: prop(p, "Category"),
-      notionUrl: p.public_url || p.url,
       slug: prop(p, "Slug") || slugify(name),
       type: prop(p, "Type"), year: prop(p, "Year"), location: prop(p, "Location"),
       status: prop(p, "Status"), summary: prop(p, "Summary"),
@@ -174,7 +220,6 @@ async function loadSample() {
       name, slug: slugify(name), type: types[i], year: 2026 - i, location: "Bangkok, Thailand",
       status: i % 2 ? "unbuilt" : "built", summary: "Sample project. Replace with your own in Notion.",
       featured: i < 4, order: i + 1,
-      category: config.categories[i % config.categories.length], notionUrl: "https://www.notion.so",
       images: [await ph(i, name), await ph(i + 1, name + " — 2")],
       blocks: [{ type: "paragraph", paragraph: { rich_text: [{ plain_text: "Project description goes here. Text and images written in the Notion page body appear on this page, in order.", annotations: {} }] } }],
     });
@@ -184,13 +229,14 @@ async function loadSample() {
 }
 
 // ---------- templates ----------
-let NAV_PROJECTS = [];
+let MENU = {};
+const VERSION = Date.now().toString(36); // forces browsers to load fresh CSS/JS after each update
 function layout({ title, root, body, pages, current, bodyClass = "" }) {
   // Top-right menu: one item per category; each opens a list of projects linking to their Notion pages
   const nav = config.categories.map((cat) => {
-    const items = NAV_PROJECTS.filter((p) => p.category === cat);
+    const items = MENU[cat] || [];
     const list = items.length
-      ? items.map((p) => `<a href="${esc(p.notionUrl)}" target="_blank" rel="noopener">${esc(p.name)}</a>`).join("")
+      ? items.map((p) => p.href ? `<a href="${esc(p.href)}" target="_blank" rel="noopener">${esc(p.name)}</a>` : `<span class="item">${esc(p.name)}</span>`).join("")
       : `<span class="empty">coming soon</span>`;
     return `<div class="dd"><button class="dd-btn">${esc(cat.toUpperCase())}</button><div class="dd-list">${list}</div></div>`;
   }).join("");
@@ -201,7 +247,7 @@ function layout({ title, root, body, pages, current, bodyClass = "" }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title ? `${title} — ${config.siteName}` : config.siteName)}</title>
 <meta name="description" content="${esc(config.description)}">
-<link rel="stylesheet" href="${root}assets/style.css">
+<link rel="stylesheet" href="${root}assets/style.css?v=${VERSION}">
 </head>
 <body class="${bodyClass}">
 <header class="top">
@@ -210,7 +256,7 @@ function layout({ title, root, body, pages, current, bodyClass = "" }) {
 </header>
 ${body}
 <footer class="foot">© ${new Date().getFullYear()} ${esc(config.siteName)}</footer>
-<script src="${root}assets/site.js"></script>
+<script src="${root}assets/site.js?v=${VERSION}"></script>
 </body>
 </html>`;
 }
@@ -225,7 +271,8 @@ async function build() {
   const { projects, pages } = TOKEN ? await loadFromNotion() : (console.log("No NOTION_TOKEN: building with sample content."), await loadSample());
   const byOrder = (a, b) => (a.order ?? 9999) - (b.order ?? 9999) || (b.year ?? 0) - (a.year ?? 0);
   projects.sort(byOrder); pages.sort(byOrder);
-  NAV_PROJECTS = projects;
+  MENU = await loadMenu();
+  if (!TOKEN) MENU = { Abstract: [{ name: "Research interest 1 : Structural design and Net Zero architecture", href: "#" }], Practice: [{ name: "Sample", href: "#" }], Research: [{ name: "Life-cycle-aware structural optimization of timber lattice shells", href: "#" }], "Material Resource": [{ name: "Perspective Drawing", href: "#" }] };
 
   // Home: full-screen slideshow.
   // If a "cover" folder with images sits next to this file, those are used (in file-name order).

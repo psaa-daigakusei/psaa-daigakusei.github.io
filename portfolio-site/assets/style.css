@@ -12,13 +12,15 @@ img{display:block;max-width:100%;height:auto}
 .logo{font-size:12px;letter-spacing:.08em;background:rgba(0,0,0,.5);color:#fff;padding:3px 8px}
 .logo:hover{opacity:1;background:rgba(0,0,0,.7)}
 .topnav{display:flex;gap:6px;align-items:flex-start}
-.dd{position:relative;padding-bottom:4px}
+.dd{position:relative}
 .dd-btn{border:0;cursor:pointer;font-size:11px;letter-spacing:.1em;background:rgba(0,0,0,.5);color:#fff;padding:4px 8px;white-space:nowrap}
-.dd:hover .dd-btn,.dd.open .dd-btn{background:rgba(0,0,0,.75)}
-.dd-list{display:none;position:absolute;right:0;top:100%;min-width:100%;width:max-content;max-width:280px;background:rgba(0,0,0,.5);padding:6px 0;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-.dd:hover .dd-list,.dd.open .dd-list{display:block}
-.dd-list a,.dd-list .empty{display:block;color:#fff;font-size:11px;letter-spacing:.04em;padding:4px 10px;line-height:1.4}
+.dd-btn:hover,.dd.open .dd-btn{background:rgba(0,0,0,.75)}
+.dd-list{display:none;position:absolute;right:0;top:100%;margin-top:4px;min-width:100%;width:max-content;max-width:280px;background:rgba(0,0,0,.5);padding:6px 0;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.dd.open .dd-list{display:block}
+.dd-list a,.dd-list .item{display:block;color:#fff;font-size:11px;padding:4px 10px;line-height:1.4}
+.dd-list .empty{display:block;color:#fff;font-size:11px;letter-spacing:.04em;padding:4px 10px;line-height:1.4}
 .dd-list a:hover{opacity:1;background:rgba(255,255,255,.15)}
+.dd-list .item{display:block;color:#fff;font-size:11px;padding:4px 10px;line-height:1.4}
 .dd-list .empty{color:rgba(255,255,255,.6);font-style:italic}
 
 /* home slideshow */
