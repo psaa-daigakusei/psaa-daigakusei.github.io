@@ -220,10 +220,26 @@ async function build() {
   const byOrder = (a, b) => (a.order ?? 9999) - (b.order ?? 9999) || (b.year ?? 0) - (a.year ?? 0);
   projects.sort(byOrder); pages.sort(byOrder);
 
-  // Home: full-screen slideshow of featured project covers
-  const slides = projects.filter((p) => p.featured && p.images[0]);
+  // Home: full-screen slideshow.
+  // If a "cover" folder with images sits next to this file, those are used (in file-name order).
+  // Otherwise the first image of each Featured project is used.
+  let slides = [];
+  const coverFiles = await fs.readdir("cover").catch(() => []);
+  const coverImgs = coverFiles.filter((f) => /\.(jpe?g|png|webp|gif)$/i.test(f)).sort();
+  if (coverImgs.length) {
+    await fs.mkdir(path.join(OUT, "img", "cover"), { recursive: true });
+    for (const f of coverImgs) {
+      await fs.copyFile(path.join("cover", f), path.join(OUT, "img", "cover", f));
+      slides.push({ src: `img/cover/${f}`, name: "", href: null });
+    }
+  } else {
+    slides = projects.filter((p) => p.featured && p.images[0]).map((p) => ({ src: p.images[0], name: p.name, href: `projects/${p.slug}/` }));
+  }
   const home = `<main class="slideshow">
-${slides.map((p, i) => `<a class="slide${i === 0 ? " on" : ""}" href="projects/${p.slug}/"><img src="${p.images[0]}" alt="${esc(p.name)}"${i ? ' loading="lazy"' : ""}><span class="cap">${esc(p.name)}</span></a>`).join("\n")}
+${slides.map((s, i) => {
+    const tag = s.href ? "a" : "div";
+    return `<${tag} class="slide${i === 0 ? " on" : ""}"${s.href ? ` href="${s.href}"` : ""}><img src="${s.src}" alt="${esc(s.name)}"${i ? ' loading="lazy"' : ""}>${s.name ? `<span class="cap">${esc(s.name)}</span>` : ""}</${tag}>`;
+  }).join("\n")}
 <button class="arrow prev" aria-label="Previous">‹</button><button class="arrow next" aria-label="Next">›</button>
 <div class="dots">${slides.map((_, i) => `<button${i === 0 ? ' class="on"' : ""}>${i + 1}</button>`).join("")}</div>
 </main>`;
