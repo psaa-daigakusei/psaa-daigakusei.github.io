@@ -251,7 +251,7 @@ function layout({ title, root, body, pages, current, bodyClass = "" }) {
 </head>
 <body class="${bodyClass}">
 <header class="top">
-  <a class="logo" href="${root}">${esc(config.siteName.toUpperCase())}</a>
+  <a class="logo" href="${config.logoLink || root}"${config.logoLink ? ' target="_blank" rel="noopener"' : ""}>${esc(config.siteName.toUpperCase())}</a>
   <nav class="topnav">${nav}</nav>
 </header>
 ${body}

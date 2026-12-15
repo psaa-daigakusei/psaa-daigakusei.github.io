@@ -1,6 +1,7 @@
 // Edit these to change the site name, menu and which Notion databases it reads.
 export default {
-  siteName: "PSAA",
+  siteName: "Putthiporn Suriyaporn Architectural Projects & Archives",
+  logoLink: "https://www.instagram.com/psaa_daigakusei/", // where the top-left name goes when clicked
   description: "Architecture portfolio",
   lang: "en",
   // Top-right menu: toggle headings with these names on the PSAA Notion page.
