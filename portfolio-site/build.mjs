@@ -140,6 +140,8 @@ async function loadFromNotion() {
     const name = prop(p, "Name") || "Untitled";
     projects.push({
       id: p.id, name,
+      category: prop(p, "Category"),
+      notionUrl: p.public_url || p.url,
       slug: prop(p, "Slug") || slugify(name),
       type: prop(p, "Type"), year: prop(p, "Year"), location: prop(p, "Location"),
       status: prop(p, "Status"), summary: prop(p, "Summary"),
@@ -172,6 +174,7 @@ async function loadSample() {
       name, slug: slugify(name), type: types[i], year: 2026 - i, location: "Bangkok, Thailand",
       status: i % 2 ? "unbuilt" : "built", summary: "Sample project. Replace with your own in Notion.",
       featured: i < 4, order: i + 1,
+      category: config.categories[i % config.categories.length], notionUrl: "https://www.notion.so",
       images: [await ph(i, name), await ph(i + 1, name + " — 2")],
       blocks: [{ type: "paragraph", paragraph: { rich_text: [{ plain_text: "Project description goes here. Text and images written in the Notion page body appear on this page, in order.", annotations: {} }] } }],
     });
@@ -181,12 +184,16 @@ async function loadSample() {
 }
 
 // ---------- templates ----------
+let NAV_PROJECTS = [];
 function layout({ title, root, body, pages, current, bodyClass = "" }) {
-  const nav = [`<a href="${root}projects/"${current === "projects" ? ' class="on"' : ""}>PROJECTS</a>`]
-    .concat(pages.map((p) => `<a href="${root}${p.slug}/"${current === p.slug ? ' class="on"' : ""}>${esc(p.name.toUpperCase())}</a>`));
-  // keep News first like the reference site
-  const newsIdx = pages.findIndex((p) => p.slug === "news");
-  if (newsIdx >= 0) nav.unshift(nav.splice(newsIdx + 1, 1)[0]);
+  // Top-right menu: one item per category; each opens a list of projects linking to their Notion pages
+  const nav = config.categories.map((cat) => {
+    const items = NAV_PROJECTS.filter((p) => p.category === cat);
+    const list = items.length
+      ? items.map((p) => `<a href="${esc(p.notionUrl)}" target="_blank" rel="noopener">${esc(p.name)}</a>`).join("")
+      : `<span class="empty">coming soon</span>`;
+    return `<div class="dd"><button class="dd-btn">${esc(cat.toUpperCase())}</button><div class="dd-list">${list}</div></div>`;
+  }).join("");
   return `<!DOCTYPE html>
 <html lang="${config.lang}">
 <head>
@@ -199,8 +206,7 @@ function layout({ title, root, body, pages, current, bodyClass = "" }) {
 <body class="${bodyClass}">
 <header class="top">
   <a class="logo" href="${root}">${esc(config.siteName.toUpperCase())}</a>
-  <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('menu-open')"><span></span><span></span><span></span></button>
-  <nav class="menu">${nav.join("")}</nav>
+  <nav class="topnav">${nav}</nav>
 </header>
 ${body}
 <footer class="foot">© ${new Date().getFullYear()} ${esc(config.siteName)}</footer>
@@ -219,6 +225,7 @@ async function build() {
   const { projects, pages } = TOKEN ? await loadFromNotion() : (console.log("No NOTION_TOKEN: building with sample content."), await loadSample());
   const byOrder = (a, b) => (a.order ?? 9999) - (b.order ?? 9999) || (b.year ?? 0) - (a.year ?? 0);
   projects.sort(byOrder); pages.sort(byOrder);
+  NAV_PROJECTS = projects;
 
   // Home: full-screen slideshow.
   // If a "cover" folder with images sits next to this file, those are used (in file-name order).

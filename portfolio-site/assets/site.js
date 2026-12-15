@@ -30,3 +30,15 @@
   const q = new URLSearchParams(location.search).get("type");
   if (q) apply(q);
 })();
+
+// Top menu dropdowns: hover on desktop, tap on phones
+(function () {
+  const dds = [...document.querySelectorAll(".dd")];
+  dds.forEach((dd) => dd.querySelector(".dd-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const was = dd.classList.contains("open");
+    dds.forEach((d) => d.classList.remove("open"));
+    if (!was) dd.classList.add("open");
+  }));
+  document.addEventListener("click", () => dds.forEach((d) => d.classList.remove("open")));
+})();
