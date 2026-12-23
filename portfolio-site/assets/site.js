@@ -3,8 +3,9 @@
   const slides = [...document.querySelectorAll(".slide")];
   if (!slides.length) return;
   const dots = [...document.querySelectorAll(".dots button")];
-  let i = 0, timer;
+  let i = 0, timer, paused = false;
   function go(n) {
+    if (paused) return;
     slides[i].classList.remove("on"); dots[i] && dots[i].classList.remove("on");
     i = (n + slides.length) % slides.length;
     slides[i].classList.add("on"); dots[i] && dots[i].classList.add("on");
@@ -15,6 +16,19 @@
   dots.forEach((d, n) => (d.onclick = () => go(n)));
   document.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") go(i - 1); if (e.key === "ArrowRight") go(i + 1); });
   go(0);
+
+  // Architectural practice (photos) / Research (video)
+  const home = document.querySelector(".slideshow"), video = document.querySelector(".research-video");
+  const modes = [...document.querySelectorAll(".modes button")];
+  modes.forEach((b) => (b.onclick = () => {
+    const research = b.dataset.mode === "research";
+    if (research === paused) return;
+    modes.forEach((m) => { m.classList.toggle("on", m === b); m.setAttribute("aria-pressed", m === b); });
+    home.classList.toggle("show-research", research);
+    paused = research;
+    if (research) { clearInterval(timer); video.currentTime = 0; video.play().catch(() => { video.controls = true; }); }
+    else { video.pause(); go(i); }
+  }));
 })();
 
 // Project type filter (also works with ?type=museum links)
