@@ -279,7 +279,7 @@ async function build() {
   // Otherwise the first image of each Featured project is used.
   let slides = [];
   const coverFiles = await fs.readdir("cover").catch(() => []);
-  const coverImgs = coverFiles.filter((f) => /\.(jpe?g|png|webp|gif)$/i.test(f)).sort();
+  const coverImgs = coverFiles.filter((f) => /\.(jpe?g|png|webp|gif|mp4)$/i.test(f)).sort();
   if (coverImgs.length) {
     await fs.mkdir(path.join(OUT, "img", "cover"), { recursive: true });
     for (const f of coverImgs) {
@@ -300,6 +300,7 @@ ${videos.map((f, i) => `<video class="vslide${i === 0 ? " on" : ""}" src="video/
 <div class="modes"><button class="on" data-mode="practice" aria-pressed="true">ARCHITECTURAL PRACTICE</button><button data-mode="research" aria-pressed="false">RESEARCH</button></div>` : "";
   const home = `<main class="slideshow">
 ${slides.map((s, i) => {
+    if (/\.mp4$/i.test(s.src)) return `<div class="slide film${i === 0 ? " on" : ""}"><video src="${s.src}" muted playsinline preload="metadata" aria-label="Project video"></video></div>`;
     const tag = s.href ? "a" : "div";
     return `<${tag} class="slide${i === 0 ? " on" : ""}"${s.href ? ` href="${s.href}"` : ""}><img src="${s.src}" alt="${esc(s.name)}"${i ? ' loading="lazy"' : ""}>${s.name ? `<span class="cap">${esc(s.name)}</span>` : ""}</${tag}>`;
   }).join("\n")}

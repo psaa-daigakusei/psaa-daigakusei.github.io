@@ -9,10 +9,22 @@
   let i = 0, v = 0, timer, research = false;
   const mark = (list, n) => list.forEach((el, k) => el.classList.toggle("on", k === n));
 
+  const stopClips = (keep) => slides.forEach((s) => { const c = s.querySelector("video"); if (c && c !== keep) c.pause(); });
+
   function photo(n) {
     i = (n + slides.length) % slides.length;
     mark(slides, i); mark(dots, i);
-    clearInterval(timer); timer = setInterval(() => photo(i + 1), 5000);
+    clearTimeout(timer);
+    const clip = slides[i].querySelector("video");
+    home.classList.toggle("show-film", !!clip);
+    stopClips(clip);
+    const next = (ms) => { timer = setTimeout(() => photo(i + 1), ms); };
+    if (!clip) return next(5000);
+    // A video slide plays to its end, pauses briefly, then moves on
+    clip.onended = () => { if (!research) next(600); };
+    clip.onerror = () => { if (!research) next(5000); };
+    clip.currentTime = 0;
+    clip.play().catch((e) => { if (e.name === "NotAllowedError") next(5000); });
   }
   function film(n) {
     v = (n + videos.length) % videos.length;
@@ -36,7 +48,7 @@
     research = want;
     modes.forEach((m) => { m.classList.toggle("on", m === b); m.setAttribute("aria-pressed", m === b); });
     home.classList.toggle("show-research", research);
-    if (research) { clearInterval(timer); film(v); }
+    if (research) { clearTimeout(timer); stopClips(); film(v); }
     else { videos.forEach((el) => el.pause()); photo(i); }
   }));
   photo(0);
