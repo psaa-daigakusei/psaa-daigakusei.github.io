@@ -289,19 +289,23 @@ async function build() {
   } else {
     slides = projects.filter((p) => p.featured && p.images[0]).map((p) => ({ src: p.images[0], name: p.name, href: `projects/${p.slug}/` }));
   }
-  // "Research" button on the home page: plays video/research.mp4 when that file exists.
-  const hasVideo = await fs.access("video/research.mp4").then(() => true, () => false);
-  if (hasVideo) await fs.cp("video", path.join(OUT, "video"), { recursive: true });
-  const modes = hasVideo ? `<video class="research-video" src="video/research.mp4" poster="video/research.jpg" muted loop playsinline preload="none" aria-label="Research video"></video>
+  // "Research" button on the home page: plays every .mp4 in the "video" folder, in file-name order.
+  // A .jpg with the same name is shown while the video loads.
+  const videos = (await fs.readdir("video").catch(() => [])).filter((f) => /\.mp4$/i.test(f)).sort();
+  if (videos.length) await fs.cp("video", path.join(OUT, "video"), { recursive: true });
+  const modes = videos.length ? `<div class="research">
+${videos.map((f, i) => `<video class="vslide${i === 0 ? " on" : ""}" src="video/${f}" poster="video/${f.replace(/\.mp4$/i, ".jpg")}" muted playsinline preload="none" aria-label="Research video ${i + 1}"></video>`).join("\n")}
+</div>
+<div class="dots vdots">${videos.map((_, i) => `<button${i === 0 ? ' class="on"' : ""}>${i + 1}</button>`).join("")}</div>
 <div class="modes"><button class="on" data-mode="practice" aria-pressed="true">ARCHITECTURAL PRACTICE</button><button data-mode="research" aria-pressed="false">RESEARCH</button></div>` : "";
   const home = `<main class="slideshow">
 ${slides.map((s, i) => {
     const tag = s.href ? "a" : "div";
     return `<${tag} class="slide${i === 0 ? " on" : ""}"${s.href ? ` href="${s.href}"` : ""}><img src="${s.src}" alt="${esc(s.name)}"${i ? ' loading="lazy"' : ""}>${s.name ? `<span class="cap">${esc(s.name)}</span>` : ""}</${tag}>`;
   }).join("\n")}
-<button class="arrow prev" aria-label="Previous">‹</button><button class="arrow next" aria-label="Next">›</button>
-<div class="dots">${slides.map((_, i) => `<button${i === 0 ? ' class="on"' : ""}>${i + 1}</button>`).join("")}</div>
+<div class="dots pdots">${slides.map((_, i) => `<button${i === 0 ? ' class="on"' : ""}>${i + 1}</button>`).join("")}</div>
 ${modes}
+<button class="arrow prev" aria-label="Previous">‹</button><button class="arrow next" aria-label="Next">›</button>
 </main>`;
   await write("index.html", layout({ title: "", root: "", body: home, pages, current: "home", bodyClass: "home" }));
 

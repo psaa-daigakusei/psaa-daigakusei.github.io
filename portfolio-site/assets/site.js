@@ -1,34 +1,45 @@
-// Home slideshow
+// Home slideshow: photos (Architectural practice) and videos (Research)
 (function () {
+  const home = document.querySelector(".slideshow");
   const slides = [...document.querySelectorAll(".slide")];
-  if (!slides.length) return;
-  const dots = [...document.querySelectorAll(".dots button")];
-  let i = 0, timer, paused = false;
-  function go(n) {
-    if (paused) return;
-    slides[i].classList.remove("on"); dots[i] && dots[i].classList.remove("on");
-    i = (n + slides.length) % slides.length;
-    slides[i].classList.add("on"); dots[i] && dots[i].classList.add("on");
-    clearInterval(timer); timer = setInterval(() => go(i + 1), 5000);
-  }
-  document.querySelector(".prev").onclick = () => go(i - 1);
-  document.querySelector(".next").onclick = () => go(i + 1);
-  dots.forEach((d, n) => (d.onclick = () => go(n)));
-  document.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") go(i - 1); if (e.key === "ArrowRight") go(i + 1); });
-  go(0);
-
-  // Architectural practice (photos) / Research (video)
-  const home = document.querySelector(".slideshow"), video = document.querySelector(".research-video");
+  if (!home || !slides.length) return;
+  const dots = [...document.querySelectorAll(".pdots button")];
+  const videos = [...document.querySelectorAll(".vslide")], vdots = [...document.querySelectorAll(".vdots button")];
   const modes = [...document.querySelectorAll(".modes button")];
+  let i = 0, v = 0, timer, research = false;
+  const mark = (list, n) => list.forEach((el, k) => el.classList.toggle("on", k === n));
+
+  function photo(n) {
+    i = (n + slides.length) % slides.length;
+    mark(slides, i); mark(dots, i);
+    clearInterval(timer); timer = setInterval(() => photo(i + 1), 5000);
+  }
+  function film(n) {
+    v = (n + videos.length) % videos.length;
+    mark(videos, v); mark(vdots, v);
+    videos.forEach((el, k) => { if (k !== v) el.pause(); });
+    videos[v].currentTime = 0;
+    videos[v].play().catch((e) => { if (e.name === "NotAllowedError") videos[v].controls = true; });
+  }
+  const step = (d) => (research ? film(v + d) : photo(i + d));
+
+  document.querySelector(".prev").onclick = () => step(-1);
+  document.querySelector(".next").onclick = () => step(1);
+  document.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); });
+  dots.forEach((d, n) => (d.onclick = () => photo(n)));
+  vdots.forEach((d, n) => (d.onclick = () => film(n)));
+  videos.forEach((el) => el.addEventListener("ended", () => { if (research) film(v + 1); }));
+
   modes.forEach((b) => (b.onclick = () => {
-    const research = b.dataset.mode === "research";
-    if (research === paused) return;
+    const want = b.dataset.mode === "research";
+    if (want === research) return;
+    research = want;
     modes.forEach((m) => { m.classList.toggle("on", m === b); m.setAttribute("aria-pressed", m === b); });
     home.classList.toggle("show-research", research);
-    paused = research;
-    if (research) { clearInterval(timer); video.currentTime = 0; video.play().catch(() => { video.controls = true; }); }
-    else { video.pause(); go(i); }
+    if (research) { clearInterval(timer); film(v); }
+    else { videos.forEach((el) => el.pause()); photo(i); }
   }));
+  photo(0);
 })();
 
 // Project type filter (also works with ?type=museum links)
